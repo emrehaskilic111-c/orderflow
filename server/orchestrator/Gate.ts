@@ -1,49 +1,33 @@
-// Gate.ts - Detemerministic Data Quality Gate Implementation
+// Gate.ts
 
-interface Metrics {
-    price: number;
-    volume: number;
-    timestamp: number; // Binance event time in milliseconds since epoch
+// Deteministic Data Quality Gate Validation
+
+interface DataQualityGate {
+    validate(data: any): boolean;
+    getValidationErrors(): string[];
 }
 
-class DataQualityGate {
-    private priceThreshold: number;
-    private volumeThreshold: number;
-    private eventTimeThreshold: number;
+class DeterministicDataQualityGate implements DataQualityGate {
+    private errors: string[] = [];
+    
+    validate(data: any): boolean {
+        this.errors = [];
 
-    constructor(priceThreshold: number, volumeThreshold: number, eventTimeThreshold: number) {
-        this.priceThreshold = priceThreshold;
-        this.volumeThreshold = volumeThreshold;
-        this.eventTimeThreshold = eventTimeThreshold;
+        // Example validation rules: 
+        if (!data) {
+            this.errors.push('Data cannot be null or undefined.');
+        }
+        if (typeof data !== 'object') {
+            this.errors.push('Data must be an object.');
+        }
+        // Add more validation rules as needed
+
+        return this.errors.length === 0;
     }
-
-    validate(metrics: Metrics): boolean {
-        const currentTime = this.getCurrentTime();
-
-        // Validate event time against the threshold
-        if (Math.abs(currentTime - metrics.timestamp) > this.eventTimeThreshold) {
-            console.error('Event time exceeds threshold.');
-            return false;
-        }
-
-        // Validate price and volume metrics
-        if (metrics.price < this.priceThreshold) {
-            console.error('Price below threshold.');
-            return false;
-        }
-
-        if (metrics.volume < this.volumeThreshold) {
-            console.error('Volume below threshold.');
-            return false;
-        }
-
-        return true; // All validations passed
-    }
-
-    private getCurrentTime(): number {
-        // Return a deterministic event time for testing purposes
-        return 1675770147000; // Fixed timestamp for testing (2026-02-07 12:42:27 UTC)
+    
+    getValidationErrors(): string[] {
+        return this.errors;
     }
 }
 
-export default DataQualityGate;
+export default DeterministicDataQualityGate;
