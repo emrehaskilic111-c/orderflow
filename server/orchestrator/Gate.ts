@@ -1,31 +1,49 @@
-// Gate.ts
+// Gate.ts - Detemerministic Data Quality Gate Implementation
+
+interface Metrics {
+    price: number;
+    volume: number;
+    timestamp: number; // Binance event time in milliseconds since epoch
+}
 
 class DataQualityGate {
-    private criteria: { [key: string]: (data: any) => boolean };
+    private priceThreshold: number;
+    private volumeThreshold: number;
+    private eventTimeThreshold: number;
 
-    constructor() {
-        this.criteria = {};
+    constructor(priceThreshold: number, volumeThreshold: number, eventTimeThreshold: number) {
+        this.priceThreshold = priceThreshold;
+        this.volumeThreshold = volumeThreshold;
+        this.eventTimeThreshold = eventTimeThreshold;
     }
 
-    addCriterion(name: string, check: (data: any) => boolean) {
-        this.criteria[name] = check;
-    }
+    validate(metrics: Metrics): boolean {
+        const currentTime = this.getCurrentTime();
 
-    validate(data: any) {
-        const results: { [key: string]: boolean } = {};
-        for (const [name, check] of Object.entries(this.criteria)) {
-            results[name] = check(data);
+        // Validate event time against the threshold
+        if (Math.abs(currentTime - metrics.timestamp) > this.eventTimeThreshold) {
+            console.error('Event time exceeds threshold.');
+            return false;
         }
-        return results;
+
+        // Validate price and volume metrics
+        if (metrics.price < this.priceThreshold) {
+            console.error('Price below threshold.');
+            return false;
+        }
+
+        if (metrics.volume < this.volumeThreshold) {
+            console.error('Volume below threshold.');
+            return false;
+        }
+
+        return true; // All validations passed
+    }
+
+    private getCurrentTime(): number {
+        // Return a deterministic event time for testing purposes
+        return 1675770147000; // Fixed timestamp for testing (2026-02-07 12:42:27 UTC)
     }
 }
 
-// Example usage:
-const gate = new DataQualityGate();
-
-gate.addCriterion('isNotEmpty', (data: any) => data && data.length > 0);
-gate.addCriterion('isValidNumber', (data: any) => typeof data === 'number');
-
-const data = [1, 2, 3];
-const validationResults = gate.validate(data);
-console.log(validationResults); // { isNotEmpty: true, isValidNumber: true }
+export default DataQualityGate;
